@@ -1334,6 +1334,7 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
       onRegenerate: prompt == null ? null : () => _regenerate(item, prompt),
       regenerating: _regeneratingId == item.id,
       onQuote: widget.onQuote == null ? null : _quote,
+      onCompact: () => ref.read(chatProvider(widget.sessionId).notifier).runCommand('/compact'),
       footnote: footnote == null ? null : _footnote(footnote),
     );
     // Always in a scope, so a reply that grows a visual block keeps its
