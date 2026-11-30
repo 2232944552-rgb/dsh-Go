@@ -45,6 +45,7 @@ class ReplyActionRow extends StatefulWidget {
     this.onRegenerate,
     this.regenerating = false,
     this.onMore,
+    this.onCompact,
     this.trailing,
   });
 
@@ -72,6 +73,9 @@ class ReplyActionRow extends StatefulWidget {
 
   /// ⋯: the message menu.
   final VoidCallback? onMore;
+
+  /// 「压缩上下文」: runs /compact for this conversation; null leaves the key out.
+  final VoidCallback? onCompact;
   final Widget? trailing;
 
   @override
@@ -139,6 +143,7 @@ class _ReplyActionRowState extends State<ReplyActionRow> {
     final reading = widget.reading;
     final onRegenerate = widget.onRegenerate;
     final onMore = widget.onMore;
+    final onCompact = widget.onCompact;
     final icons = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -183,6 +188,17 @@ class _ReplyActionRowState extends State<ReplyActionRow> {
               ),
               ReadAloudPhase.playing => const Icon(AppIcons.stop, key: ValueKey('read-playing')),
             }),
+          ),
+        if (onCompact != null)
+          IconButton(
+            key: const ValueKey('reply-compact'),
+            tooltip: '压缩上下文',
+            onPressed: () {
+              Feel.tap();
+              onCompact();
+            },
+            style: style,
+            icon: const Icon(AppIcons.archive),
           ),
         if (onBranch != null) busyKey(MessageAction.branch, onBranch, widget.branching),
         if (onRegenerate != null) busyKey(MessageAction.regenerate, onRegenerate, widget.regenerating),
