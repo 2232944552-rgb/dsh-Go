@@ -1,0 +1,69 @@
+# Builds an installable arm64 APK on a runner instead of a local machine.
+#
+# The app is not a plain `flutter build apk`: the local engine lives in
+# runtime/out/arm64-v8a, which is not in the repository, and the Android project
+# splits by ABI into the arm64 / x64 flavors. So this builds the runtime bundle
+# first (the same command .github/workflows/runtime.yml uses), then the APK.
+#
+# No release key is configured, so app/android/app/build.gradle.kts falls back to
+# the debug key: the APK installs on a phone that has no other DSH Go build, and
+# can not replace the official release (different signature).
+name: build-apk
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Downloads are verified by hash on every run, so a stale cache is harmless.
+      - name: Restore the runtime download cache
+        uses: actions/cache/restore@v4
+        with:
+          path: runtime/.cache
+          key: runtime-downloads-v1-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
+          restore-keys: runtime-downloads-v1-
+
+      - name: Build the arm64 runtime bundle
+        run: runtime/build-runtime.sh arm64-v8a
+
+      - name: Verify the bundle
+        run: python3 -I tooling/check_runtime_bundle.py arm64
+
+      - name: Save the runtime download cache
+        uses: actions/cache/save@v4
+        with:
+          path: runtime/.cache
+          key: runtime-downloads-v1-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+
+      - name: Build the APK
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --release --flavor arm64 --target-platform android-arm64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dsh-go-apk
+          path: app/build/app/outputs/flutter-apk/app-arm64-release.apk
+          if-no-files-found: error
