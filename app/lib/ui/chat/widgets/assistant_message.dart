@@ -57,6 +57,7 @@ class AssistantMessage extends StatefulWidget {
     this.onRegenerate,
     this.regenerating = false,
     this.onQuote,
+    this.onCompact,
     this.footnote,
   });
 
@@ -79,6 +80,9 @@ class AssistantMessage extends StatefulWidget {
 
   /// 「引用」:整条回复,或「选择文字」里选中的一段,放到输入框上方。
   final ValueChanged<String>? onQuote;
+
+  /// 「压缩上下文」: null leaves the key out.
+  final VoidCallback? onCompact;
 
   /// 回合脚注(这一轮在这条回复处结束),挂在操作行右端。
   final Widget? footnote;
@@ -246,6 +250,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
                     onReadAloud: () => readAloudReply(context, widget.item.key, dshUiPlainText(text)),
                     reading: ref.watch(readAloudProvider.select((s) => s.phaseOf(widget.item.key))),
                     onRegenerate: widget.onRegenerate,
+                    onCompact: widget.onCompact,
                     regenerating: widget.regenerating,
                     onMore: () => _menu(text),
                     trailing: widget.footnote,
