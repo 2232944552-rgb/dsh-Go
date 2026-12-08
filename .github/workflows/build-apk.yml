@@ -71,8 +71,11 @@ jobs:
             exit 1
           fi
           printf '%s' "$KEYSTORE_B64" | base64 -d > dshgo.p12
+          # storeFile is resolved against the app module directory
+          # (app/android/app), not the Gradle root (app/android) where
+          # key.properties is read from.
           {
-            echo "storeFile=dshgo.p12"
+            echo "storeFile=../dshgo.p12"
             echo "storePassword=$KEYSTORE_PASSWORD"
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEYSTORE_PASSWORD"
